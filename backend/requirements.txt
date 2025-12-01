@@ -1,0 +1,7 @@
+fastapi==0.109.0
+uvicorn==0.27.0
+python-multipart==0.0.9
+numpy==1.26.3
+zstandard==0.22.0
+brotli==1.1.0
+lz4==4.3.3

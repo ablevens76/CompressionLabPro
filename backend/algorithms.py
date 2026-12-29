@@ -1,38 +1,39 @@
-"""
-Compression Algorithms Module
-==============================
-Wrappers for real compression algorithms with lossless verification.
-
-All algorithms guarantee bit-perfect decompression (verified via MD5).
-"""
+"""Backward-compatible codec wrappers using perf_counter, SHA-256, and graceful fallbacks."""
+from __future__ import annotations
 
 import hashlib
-import zstandard as zstd
-import gzip
-import lzma
 import time
-from typing import Dict, Any, Tuple
+from typing import Dict, Optional, Tuple
 
-try:
-    import brotli
-    BROTLI_AVAILABLE = True
-except ImportError:
-    BROTLI_AVAILABLE = False
-    print("Warning: Brotli not available. Install with: pip install brotli")
+from compressionlab.codecs import (
+    BROTLI_AVAILABLE,
+    CODEC_REGISTRY,
+    LZ4_AVAILABLE,
+    ZSTD_AVAILABLE,
+    get_codec,
+)
 
-try:
-    import lz4.frame
-    LZ4_AVAILABLE = True
-except ImportError:
-    LZ4_AVAILABLE = False
-    print("Warning: LZ4 not available. Install with: pip install lz4")
+
+def sha256_hash(data: bytes) -> str:
+    """Calculate SHA-256 digest (replaces legacy MD5 check)."""
+    return hashlib.sha256(data).hexdigest()
 
 
 class CompressionResult:
-    """Result of a compression operation"""
-    def __init__(self, algorithm: str, level: int, original_size: int, 
-                 compressed_size: int, compression_time: float, 
-                 decompression_time: float, verified: bool):
+    """Measured result of a single compression + lossless SHA-256 round-trip."""
+
+    def __init__(
+        self,
+        algorithm: str,
+        level: Optional[int],
+        original_size: int,
+        compressed_size: int,
+        compression_time: float,
+        decompression_time: float,
+        verified: bool,
+        sha256_original: str = "",
+        sha256_roundtrip: str = "",
+    ) -> None:
         self.algorithm = algorithm
         self.level = level
         self.original_size = original_size
@@ -40,176 +41,85 @@ class CompressionResult:
         self.compression_time = compression_time
         self.decompression_time = decompression_time
         self.verified = verified
-        self.ratio = original_size / compressed_size if compressed_size > 0 else 0
-        self.throughput = (original_size / (1024 * 1024)) / compression_time if compression_time > 0 else 0
-        self.efficiency = self.ratio / compression_time if compression_time > 0 else 0
+        self.sha256_original = sha256_original
+        self.sha256_roundtrip = sha256_roundtrip
+        if original_size == 0:
+            self.ratio = 1.0 if compressed_size == 0 else 0.0
+            self.bits_per_byte = 0.0
+            self.space_savings_pct = 0.0
+        else:
+            self.ratio = (original_size / compressed_size) if compressed_size > 0 else 0.0
+            self.bits_per_byte = (compressed_size * 8.0) / original_size
+            self.space_savings_pct = ((original_size - compressed_size) / original_size) * 100.0
+        # Decimal MB/s (10^6 bytes/s) using monotonic perf_counter duration
+        self.throughput = ((original_size / 1_000_000.0) / compression_time) if compression_time > 0 else 0.0
+        self.decomp_throughput = ((original_size / 1_000_000.0) / decompression_time) if decompression_time > 0 else 0.0
 
 
-def md5_hash(data: bytes) -> str:
-    """Calculate MD5 hash of data"""
-    return hashlib.md5(data).hexdigest()
+def _run_codec(data: bytes, codec_id: str) -> Tuple[bytes, float, float, bool, str, str]:
+    spec = get_codec(codec_id)
+    if not spec.available:
+        raise RuntimeError(spec.unavailable_reason or f"{codec_id} is not available")
+    t0 = time.perf_counter()
+    compressed = spec.compress(data)
+    comp_time = max(0.0, time.perf_counter() - t0)
+
+    t1 = time.perf_counter()
+    decompressed = spec.decompress(compressed)
+    decomp_time = max(0.0, time.perf_counter() - t1)
+
+    orig_hash = sha256_hash(data)
+    rt_hash = sha256_hash(decompressed)
+    verified = (len(decompressed) == len(data)) and (decompressed == data) and (orig_hash == rt_hash)
+    return compressed, comp_time, decomp_time, verified, orig_hash, rt_hash
 
 
-def compress_zstd(data: bytes, level: int = 22) -> Tuple[bytes, float, float, bool]:
-    """Compress with Zstandard"""
-    # Compress
-    start = time.time()
-    cctx = zstd.ZstdCompressor(level=level)
-    compressed = cctx.compress(data)
-    compression_time = time.time() - start
-    
-    # Decompress and verify
-    start = time.time()
-    dctx = zstd.ZstdDecompressor()
-    decompressed = dctx.decompress(compressed)
-    decompression_time = time.time() - start
-    
-    verified = md5_hash(data) == md5_hash(decompressed)
-    
-    return compressed, compression_time, decompression_time, verified
-
-
-def compress_brotli(data: bytes, level: int = 11) -> Tuple[bytes, float, float, bool]:
-    """Compress with Brotli"""
-    if not BROTLI_AVAILABLE:
-        raise RuntimeError("Brotli is not installed")
-    
-    # Compress
-    start = time.time()
-    compressed = brotli.compress(data, quality=level)
-    compression_time = time.time() - start
-    
-    # Decompress and verify
-    start = time.time()
-    decompressed = brotli.decompress(compressed)
-    decompression_time = time.time() - start
-    
-    verified = md5_hash(data) == md5_hash(decompressed)
-    
-    return compressed, compression_time, decompression_time, verified
-
-
-def compress_lz4(data: bytes, high_compression: bool = False) -> Tuple[bytes, float, float, bool]:
-    """Compress with LZ4"""
-    if not LZ4_AVAILABLE:
-        raise RuntimeError("LZ4 is not installed")
-    
-    # Compress
-    start = time.time()
-    if high_compression:
-        compressed = lz4.frame.compress(data, compression_level=lz4.frame.COMPRESSIONLEVEL_MAX)
+def compress_with_algorithm(data: bytes, algorithm: str, level: Optional[int] = None) -> CompressionResult:
+    """Compress ``data`` using a registry codec ID or ``(algorithm, level)`` pair."""
+    if algorithm in CODEC_REGISTRY and level is None:
+        codec_id = algorithm
+    elif algorithm == "lz4":
+        codec_id = "lz4-hc" if (level is not None and level > 0) else "lz4-fast"
+    elif level is not None and f"{algorithm}-{level}" in CODEC_REGISTRY:
+        codec_id = f"{algorithm}-{level}"
+    elif algorithm in CODEC_REGISTRY:
+        codec_id = algorithm
     else:
-        compressed = lz4.frame.compress(data)
-    compression_time = time.time() - start
-    
-    # Decompress and verify
-    start = time.time()
-    decompressed = lz4.frame.decompress(compressed)
-    decompression_time = time.time() - start
-    
-    verified = md5_hash(data) == md5_hash(decompressed)
-    
-    return compressed, compression_time, decompression_time, verified
+        raise ValueError(f"Unknown algorithm: {algorithm!r} (level={level!r})")
 
-
-def compress_lzma(data: bytes, level: int = 9) -> Tuple[bytes, float, float, bool]:
-    """Compress with LZMA (XZ)"""
-    # Compress
-    start = time.time()
-    compressed = lzma.compress(data, preset=level)
-    compression_time = time.time() - start
-    
-    # Decompress and verify
-    start = time.time()
-    decompressed = lzma.decompress(compressed)
-    decompression_time = time.time() - start
-    
-    verified = md5_hash(data) == md5_hash(decompressed)
-    
-    return compressed, compression_time, decompression_time, verified
-
-
-def compress_gzip(data: bytes, level: int = 9) -> Tuple[bytes, float, float, bool]:
-    """Compress with Gzip"""
-    # Compress
-    start = time.time()
-    compressed = gzip.compress(data, compresslevel=level)
-    compression_time = time.time() - start
-    
-    # Decompress and verify
-    start = time.time()
-    decompressed = gzip.decompress(compressed)
-    decompression_time = time.time() - start
-    
-    verified = md5_hash(data) == md5_hash(decompressed)
-    
-    return compressed, compression_time, decompression_time, verified
-
-
-def compress_with_algorithm(data: bytes, algorithm: str, level: int = None) -> CompressionResult:
-    """
-    Compress data with specified algorithm and return detailed results.
-    
-    Args:
-        data: Data to compress
-        algorithm: Algorithm name (zstd, brotli, lz4, lzma, gzip)
-        level: Compression level (optional, uses defaults if not specified)
-    
-    Returns:
-        CompressionResult with performance metrics and verification status
-    """
-    original_size = len(data)
-    
-    if algorithm == 'zstd':
-        level = level if level is not None else 22
-        compressed, comp_time, decomp_time, verified = compress_zstd(data, level)
-    elif algorithm == 'brotli':
-        level = level if level is not None else 11
-        compressed, comp_time, decomp_time, verified = compress_brotli(data, level)
-    elif algorithm == 'lz4':
-        level = 1 if level is None else level
-        high_comp = level > 0
-        compressed, comp_time, decomp_time, verified = compress_lz4(data, high_comp)
-    elif algorithm == 'lzma':
-        level = level if level is not None else 9
-        compressed, comp_time, decomp_time, verified = compress_lzma(data, level)
-    elif algorithm == 'gzip':
-        level = level if level is not None else 9
-        compressed, comp_time, decomp_time, verified = compress_gzip(data, level)
-    else:
-        raise ValueError(f"Unknown algorithm: {algorithm}")
-    
+    spec = get_codec(codec_id)
+    compressed, comp_time, decomp_time, verified, orig_hash, rt_hash = _run_codec(data, codec_id)
     return CompressionResult(
-        algorithm=algorithm,
-        level=level,
-        original_size=original_size,
+        algorithm=spec.algorithm,
+        level=spec.level,
+        original_size=len(data),
         compressed_size=len(compressed),
         compression_time=comp_time,
         decompression_time=decomp_time,
-        verified=verified
+        verified=verified,
+        sha256_original=orig_hash,
+        sha256_roundtrip=rt_hash,
     )
 
 
-# Algorithm Definitions
-ALGORITHMS = {
-    'zstd-1': {'name': 'Zstandard Fast', 'algorithm': 'zstd', 'level': 1, 'description': 'Fast compression, good ratio'},
-    'zstd-3': {'name': 'Zstandard Default', 'algorithm': 'zstd', 'level': 3, 'description': 'Balanced speed/ratio'},
-    'zstd-10': {'name': 'Zstandard High', 'algorithm': 'zstd', 'level': 10, 'description': 'Higher ratio, slower'},
-    'zstd-19': {'name': 'Zstandard Very High', 'algorithm': 'zstd', 'level': 19, 'description': 'Very high ratio'},
-    'zstd-22': {'name': 'Zstandard Ultra', 'algorithm': 'zstd', 'level': 22, 'description': 'Maximum compression'},
-    
-    'brotli-1': {'name': 'Brotli Fast', 'algorithm': 'brotli', 'level': 1, 'description': 'Fast web compression'},
-    'brotli-6': {'name': 'Brotli Default', 'algorithm': 'brotli', 'level': 6, 'description': 'Balanced web compression'},
-    'brotli-11': {'name': 'Brotli Maximum', 'algorithm': 'brotli', 'level': 11, 'description': 'Maximum web compression'},
-    
-    'lz4': {'name': 'LZ4 Fast', 'algorithm': 'lz4', 'level': 0, 'description': 'Extremely fast, lower ratio'},
-    'lz4-hc': {'name': 'LZ4 High Compression', 'algorithm': 'lz4', 'level': 1, 'description': 'Slower LZ4, better ratio'},
-    
-    'lzma-0': {'name': 'LZMA Fast', 'algorithm': 'lzma', 'level': 0, 'description': 'Faster LZMA'},
-    'lzma-6': {'name': 'LZMA Default', 'algorithm': 'lzma', 'level': 6, 'description': 'Standard LZMA'},
-    'lzma-9': {'name': 'LZMA Maximum', 'algorithm': 'lzma', 'level': 9, 'description': 'Maximum LZMA compression'},
-    
-    'gzip-1': {'name': 'Gzip Fast', 'algorithm': 'gzip', 'level': 1, 'description': 'Fast legacy compression'},
-    'gzip-6': {'name': 'Gzip Default', 'algorithm': 'gzip', 'level': 6, 'description': 'Standard gzip'},
-    'gzip-9': {'name': 'Gzip Maximum', 'algorithm': 'gzip', 'level': 9, 'description': 'Maximum gzip compression'},
+ALGORITHMS: Dict[str, Dict[str, object]] = {
+    cid: {
+        "name": spec.name,
+        "algorithm": spec.algorithm,
+        "level": spec.level,
+        "family": spec.family,
+        "description": spec.description,
+        "available": spec.available,
+    }
+    for cid, spec in CODEC_REGISTRY.items()
 }
+
+__all__ = [
+    "ALGORITHMS",
+    "CompressionResult",
+    "ZSTD_AVAILABLE",
+    "BROTLI_AVAILABLE",
+    "LZ4_AVAILABLE",
+    "sha256_hash",
+    "compress_with_algorithm",
+]

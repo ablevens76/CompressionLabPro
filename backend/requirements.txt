@@ -1,7 +1,11 @@
-fastapi==0.109.0
-uvicorn==0.27.0
-python-multipart==0.0.9
-numpy==1.26.3
-zstandard==0.22.0
-brotli==1.1.0
-lz4==4.3.3
+# CompressionLab Pro core CLI, pure-Python codecs, stdlib codecs, and HTML
+# dashboard require ZERO third-party dependencies (Python 3.9+ stdlib only).
+#
+# Install these OPTIONAL packages to enable extra native C codecs and the
+# FastAPI HTTP server:
+fastapi>=0.115.0
+uvicorn>=0.30.0
+python-multipart>=0.0.12
+zstandard>=0.23.0
+brotli>=1.1.0
+lz4>=4.3.3

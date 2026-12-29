@@ -1,0 +1,42 @@
+name: CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
+
+jobs:
+  python-core:
+    # Pinned: setup-python has no 3.9 build for Ubuntu 26.04 (ubuntu-latest)
+    runs-on: ubuntu-24.04
+    strategy:
+      matrix:
+        python-version: ["3.9", "3.11", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Run zero-dependency unittest suite
+        run: python -m unittest discover -s tests -v
+      - name: Smoke-test CLI and static HTML dashboard generation
+        run: |
+          python -m compressionlab codecs
+          python -m compressionlab corpora
+          python -m compressionlab benchmark --corpus all --size 4096 --trials 2 --warmup 1 --html /tmp/dashboard.html --json /tmp/report.json --csv /tmp/report.csv --md /tmp/report.md
+
+  node-ts-and-frontend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - name: Run zero-dependency TypeScript engine tests
+        run: node --test tests/compressionLab.test.ts
+      - name: Install minimal frontend dependencies and verify typecheck + build
+        run: |
+          npm install --no-audit --no-fund
+          npm run lint
+          npm run build

@@ -1,0 +1,91 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 360" width="1280" height="360" role="img" aria-label="CompressionLab Pro hero banner">
+  <defs>
+    <linearGradient id="sky" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#050919"/>
+      <stop offset="52%" stop-color="#0c1738"/>
+      <stop offset="100%" stop-color="#131c45"/>
+    </linearGradient>
+    <radialGradient id="glowCyan" cx="18%" cy="22%" r="45%">
+      <stop offset="0%" stop-color="#22d3ee" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#22d3ee" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glowViolet" cx="84%" cy="74%" r="42%">
+      <stop offset="0%" stop-color="#a78bfa" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#a78bfa" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="barGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#22d3ee"/>
+      <stop offset="55%" stop-color="#34d399"/>
+      <stop offset="100%" stop-color="#a78bfa"/>
+    </linearGradient>
+    <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse">
+      <path d="M 32 0 L 0 0 0 32" fill="none" stroke="#334155" stroke-width="0.6" stroke-opacity="0.32"/>
+    </pattern>
+  </defs>
+
+  <rect width="1280" height="360" fill="url(#sky)"/>
+  <rect width="1280" height="360" fill="url(#grid)"/>
+  <rect width="1280" height="360" fill="url(#glowCyan)"/>
+  <rect width="1280" height="360" fill="url(#glowViolet)"/>
+  <rect x="18" y="18" width="1244" height="324" rx="20" fill="none" stroke="#22d3ee" stroke-opacity="0.25" stroke-width="1.5"/>
+
+  <!-- Decorative Shannon Entropy Curve H(p) = -p log2 p - (1-p) log2(1-p) on right -->
+  <g transform="translate(765, 56)">
+    <rect x="0" y="0" width="465" height="248" rx="14" fill="#091128" fill-opacity="0.82" stroke="#25335e" stroke-width="1.2"/>
+    <text x="20" y="28" fill="#94a3b8" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="12">BITS / BYTE  vs  SHANNON BOUNDS</text>
+    <!-- Dashed entropy reference lines -->
+    <line x1="120" y1="48" x2="120" y2="210" stroke="#34d399" stroke-width="1.5" stroke-dasharray="5,4"/>
+    <text x="120" y="226" fill="#34d399" font-family="ui-monospace, monospace" font-size="10.5" text-anchor="middle">H₁ Markov</text>
+    <line x1="215" y1="48" x2="215" y2="210" stroke="#22d3ee" stroke-width="1.5" stroke-dasharray="5,4"/>
+    <text x="215" y="226" fill="#22d3ee" font-family="ui-monospace, monospace" font-size="10.5" text-anchor="middle">H₀ Shannon</text>
+    <line x1="395" y1="48" x2="395" y2="210" stroke="#fb7185" stroke-width="1.5" stroke-dasharray="5,4"/>
+    <text x="395" y="226" fill="#fb7185" font-family="ui-monospace, monospace" font-size="10.5" text-anchor="middle">8.0 raw</text>
+    <!-- Horizontal codec bars -->
+    <text x="22" y="72" fill="#e2e8f0" font-family="ui-monospace, monospace" font-size="11.5">bwt-mtf</text>
+    <rect x="92" y="60" width="54" height="15" rx="4" fill="#a78bfa"/>
+    <text x="22" y="102" fill="#e2e8f0" font-family="ui-monospace, monospace" font-size="11.5">lzma-6</text>
+    <rect x="92" y="90" width="66" height="15" rx="4" fill="#34d399"/>
+    <text x="22" y="132" fill="#e2e8f0" font-family="ui-monospace, monospace" font-size="11.5">zstd-10</text>
+    <rect x="92" y="120" width="84" height="15" rx="4" fill="#fb923c"/>
+    <text x="22" y="162" fill="#e2e8f0" font-family="ui-monospace, monospace" font-size="11.5">zlib-6</text>
+    <rect x="92" y="150" width="110" height="15" rx="4" fill="#22d3ee"/>
+    <text x="22" y="192" fill="#e2e8f0" font-family="ui-monospace, monospace" font-size="11.5">huffman</text>
+    <rect x="92" y="180" width="136" height="15" rx="4" fill="#60a5fa"/>
+  </g>
+
+  <!-- Subtle binary stream motif at bottom-left -->
+  <text x="58" y="316" fill="#38bdf8" fill-opacity="0.26" font-family="ui-monospace, monospace" font-size="12" letter-spacing="2">01001000 01100001 00100000 01001000 00110001 00100000 00111100 00100000 01001000 00110000</text>
+
+  <!-- Brand Lockup -->
+  <g transform="translate(58, 62)">
+    <rect x="0" y="0" width="66" height="66" rx="16" fill="#0f1b3d" stroke="#22d3ee" stroke-width="2" stroke-opacity="0.7"/>
+    <rect x="14" y="17" width="11" height="33" rx="3" fill="#22d3ee"/>
+    <rect x="29" y="25" width="9" height="25" rx="2.5" fill="#38bdf8" opacity="0.82"/>
+    <rect x="42" y="34" width="10" height="16" rx="2" fill="#34d399"/>
+    <path d="M27 14 L51 14 M45 9 L51 14 L45 19" fill="none" stroke="#fbbf24" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+
+  <text x="144" y="96" fill="#22d3ee" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="14" font-weight="700" letter-spacing="2.4">ABLEVENS76 · INFORMATION THEORY LAB</text>
+  <text x="144" y="142" fill="#f8fafc" font-family="ui-sans-serif, -apple-system, Segoe UI, Helvetica, Arial, sans-serif" font-size="52" font-weight="800" letter-spacing="-1.2">CompressionLab Pro</text>
+
+  <rect x="58" y="172" width="640" height="3" rx="1.5" fill="url(#barGrad)"/>
+
+  <text x="58" y="206" fill="#cbd5e1" font-family="ui-sans-serif, -apple-system, Segoe UI, Helvetica, Arial, sans-serif" font-size="20" font-weight="500">
+    Entropy-Driven Lossless Compression Benchmarking Suite
+  </text>
+  <text x="58" y="236" fill="#94a3b8" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="13.5">
+    H₀ Shannon · H₁ Markov · Pure-Python + Stdlib + Optional C · SHA-256 Verified · Offline HTML Dash
+  </text>
+
+  <!-- Feature pills -->
+  <g transform="translate(58, 258)" font-family="ui-monospace, monospace" font-size="12" font-weight="700">
+    <rect x="0" y="0" width="136" height="30" rx="15" fill="#0f1f3d" stroke="#22d3ee" stroke-opacity="0.7"/>
+    <text x="68" y="19" fill="#22d3ee" text-anchor="middle">ZERO DEPS CORE</text>
+    <rect x="148" y="0" width="150" height="30" rx="15" fill="#17163b" stroke="#a78bfa" stroke-opacity="0.7"/>
+    <text x="223" y="19" fill="#a78bfa" text-anchor="middle">RLE · HUFF · LZ77 · BWT</text>
+    <rect x="310" y="0" width="142" height="30" rx="15" fill="#0b2421" stroke="#34d399" stroke-opacity="0.7"/>
+    <text x="381" y="19" fill="#34d399" text-anchor="middle">PARETO FRONTIER</text>
+    <rect x="464" y="0" width="150" height="30" rx="15" fill="#261f0b" stroke="#fbbf24" stroke-opacity="0.7"/>
+    <text x="539" y="19" fill="#fbbf24" text-anchor="middle">6 SEEDED CORPORA</text>
+  </g>
+</svg>

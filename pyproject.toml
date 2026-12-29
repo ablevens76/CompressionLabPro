@@ -1,0 +1,24 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "compressionlab-pro"
+version = "2.1.0"
+description = "Entropy-driven lossless compression analysis and benchmarking suite (zero required dependencies)."
+readme = "README.md"
+license = {text = "MIT"}
+authors = [{name = "Aaron Blevens (ablevens76)"}]
+requires-python = ">=3.9"
+dependencies = []
+
+[project.optional-dependencies]
+native = ["zstandard>=0.23.0", "brotli>=1.1.0", "lz4>=4.3.3"]
+server = ["fastapi>=0.115.0", "uvicorn>=0.30.0", "python-multipart>=0.0.12"]
+all = ["zstandard>=0.23.0", "brotli>=1.1.0", "lz4>=4.3.3", "fastapi>=0.115.0", "uvicorn>=0.30.0", "python-multipart>=0.0.12"]
+
+[project.scripts]
+compressionlab = "compressionlab.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["compressionlab*"]

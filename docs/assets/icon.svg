@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="CompressionLab Pro icon">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0a122e"/>
+      <stop offset="100%" stop-color="#13224a"/>
+    </linearGradient>
+    <linearGradient id="cy" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#22d3ee"/>
+      <stop offset="100%" stop-color="#a78bfa"/>
+    </linearGradient>
+  </defs>
+  <rect x="2" y="2" width="60" height="60" rx="14" fill="url(#bg)" stroke="#22d3ee" stroke-width="2" stroke-opacity="0.55"/>
+  <!-- Compressing entropy bars -->
+  <rect x="12" y="16" width="12" height="34" rx="3" fill="url(#cy)" opacity="0.95"/>
+  <rect x="28" y="24" width="10" height="26" rx="2.5" fill="#22d3ee" opacity="0.8"/>
+  <rect x="42" y="34" width="10" height="16" rx="2" fill="#34d399" opacity="0.95"/>
+  <!-- Arrow showing Shannon reduction -->
+  <path d="M27 14 L51 14 M45 9 L51 14 L45 19" fill="none" stroke="#fbbf24" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
